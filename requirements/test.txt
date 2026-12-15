@@ -245,7 +245,7 @@ lazy==1.6
     # via
     #   -r requirements/base.txt
     #   xblock
-litellm==1.77.5
+litellm==1.83.0
     # via -r requirements/base.txt
 lxml[html-clean]==6.1.1
     # via
