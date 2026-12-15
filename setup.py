@@ -34,7 +34,7 @@ setup(
         "XBlock",
         "celery",
         "chardet",
-        "litellm",
+        "litellm>=1.80.16,<2.0.0",
         # v69 does weird things with emoji rendering https://github.com/Kozea/WeasyPrint/issues/2806
         "weasyprint>=67,<69",
         "mistune",
