@@ -134,7 +134,14 @@ If you used per-block keys:
 2. Configure one key per model in Site Configuration or `XBLOCK_SETTINGS` (`<MODEL>_API_KEY`, see above).
    The global configuration holds a single key per model, so blocks that used different keys for the same model
    will all share the operator key.
-3. **Rotate every key that was entered in Studio**: it is still present in course content and past exports.
+3. Remove the stored keys from course content, so they stop appearing in new exports:
+   ```bash
+   ./manage.py cms ai_eval_list_block_api_keys --clear [--course course-v1:Org+Course+Run ...]
+   ```
+   Blocks that were published and had no other unpublished edits are republished. Blocks with pending author edits
+   are left as drafts (publishing would push those edits live): the key stays in their published version until an
+   author publishes them.
+4. **Rotate every key that was entered in Studio**: it is still present in past exports and course history.
 
 ### Short Answer character limit
 

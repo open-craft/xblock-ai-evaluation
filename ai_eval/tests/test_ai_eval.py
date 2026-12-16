@@ -2544,3 +2544,20 @@ def test_student_view_data(block_class, fixture_name, content_type, request):
 
     assert result["content_type"] == content_type
     assert result == block.index_dictionary()
+
+
+@pytest.mark.parametrize("model, warns", [(SupportedModels.GPT4O.value, True), (SupportedModels.LLAMA.value, False)])
+def test_missing_operator_key_warns_without_blocking_save(shortanswer_block_data, model, warns):
+    """Authors cannot set the key, so a missing one must not block saves; Llama needs no key."""
+    from ai_eval.llm_services import DefaultLLMService  # pylint: disable=import-outside-toplevel
+
+    block = ShortAnswerAIEvalXBlock(ToyRuntime(), DictFieldData(shortanswer_block_data), None)
+    block.model, block.model_api_url = model, ("" if warns else "http://llama")
+    with patch("ai_eval.base.get_llm_service", return_value=Mock(spec=DefaultLLMService)), \
+            patch("ai_eval.base.get_site_configuration_value", return_value=None), \
+            patch.object(ShortAnswerAIEvalXBlock, "get_model_api_key", return_value=None), \
+            patch.object(ShortAnswerAIEvalXBlock, "get_model_api_url", side_effect=lambda d: d.model_api_url):
+        errors, warnings = block._collect_studio_validation_issues(block)  # pylint: disable=protected-access
+
+    assert errors == {}
+    assert any("No API key" in w for w in warnings) is warns

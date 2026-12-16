@@ -52,3 +52,30 @@ def test_lists_only_blocks_with_a_key_and_never_prints_it():
     ]
     assert "SECRET" not in out.getvalue() + err.getvalue()
     assert "2 block(s) with a per-block key; 1 without a global key" in err.getvalue()
+
+
+def test_clear_removes_key_and_publishes_only_clean_blocks():
+    """--clear drops the key; a block with other pending edits is not published."""
+    clean, dirty = _block("loc-a", "SECRET-A", {}), _block("loc-b", "SECRET-B", {})
+    store = Mock()
+    store.get_items.side_effect = lambda course_key, qualifiers: (
+        [clean, dirty] if qualifiers["category"] == "shortanswer_ai_eval" else []
+    )
+    store.has_published_version.return_value = True
+    store.has_changes.side_effect = lambda block: block is dirty
+    fake_modules = {
+        "xmodule.modulestore": Mock(ModuleStoreEnum=Mock(UserID=Mock(mgmt_command=-1))),
+        "xmodule.modulestore.django": Mock(modulestore=Mock(return_value=store)),
+        "opaque_keys.edx.keys": Mock(CourseKey=Mock(from_string=str)),
+    }
+    err = io.StringIO()
+
+    with patch.dict(sys.modules, fake_modules):
+        call_command(
+            "ai_eval_list_block_api_keys", "--course", "c", "--clear", stdout=io.StringIO(), stderr=err
+        )
+
+    assert clean.model_api_key == "" and dirty.model_api_key == ""
+    assert store.update_item.call_count == 2
+    store.publish.assert_called_once_with("loc-a", -1)
+    assert "Cleared 2 key(s); 1 published" in err.getvalue()

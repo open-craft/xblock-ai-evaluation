@@ -123,7 +123,7 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
 
     icon_class = "problem"
     # Deprecated and ignored: keys come only from site configuration / XBLOCK_SETTINGS (<SLOT>_API_KEY).
-    # Kept declared so existing course content still parses and `ai_eval_list_block_api_keys` can audit it.
+    # Kept declared so existing course content still parses and `ai_eval_list_block_api_keys` can audit and clear it.
     model_api_key = String(
         display_name=_("Chosen model API Key (deprecated, ignored)"),
         default="",
@@ -578,15 +578,16 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
             )
 
         if isinstance(llm_service, DefaultLLMService):
-            if data.model and not self.get_model_api_key(data):
-                self._add_studio_validation_error(
-                    validation_errors,
-                    "model",
-                    _("No API key is configured for this model. Ask your administrator to set it."),
-                )
-
             # Slot-aware so an overridden Llama model id still validates correctly.
             is_llama = self._model_slot(data.model) == SupportedModels.LLAMA.name
+
+            # Warning, not error: authors cannot set the key, so blocking would freeze every edit.
+            # Llama (ollama) needs only a URL, so a missing key is normal there.
+            if data.model and not is_llama and not self.get_model_api_key(data):
+                self._add_studio_validation_warning(
+                    validation_warnings,
+                    _("No API key is configured for this model. Ask your administrator to set it."),
+                )
 
             if is_llama and not self.get_model_api_url(data):
                 self._add_studio_validation_error(
