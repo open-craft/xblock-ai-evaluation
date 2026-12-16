@@ -34,10 +34,14 @@ def test_lists_only_blocks_with_a_key_and_never_prints_it():
     store.get_items.side_effect = lambda course_key, qualifiers: (
         blocks if qualifiers["category"] == "shortanswer_ai_eval" else []
     )
-    fake_django = Mock(modulestore=Mock(return_value=store))
+    # Open edX modules are not installed in this package's test env.
+    fake_modules = {
+        "xmodule.modulestore.django": Mock(modulestore=Mock(return_value=store)),
+        "opaque_keys.edx.keys": Mock(CourseKey=Mock(from_string=str)),
+    }
     out, err = io.StringIO(), io.StringIO()
 
-    with patch.dict(sys.modules, {"xmodule.modulestore.django": fake_django}):
+    with patch.dict(sys.modules, fake_modules):
         call_command("ai_eval_list_block_api_keys", "--course", "course-v1:Org+C+R", stdout=out, stderr=err)
 
     lines = out.getvalue().splitlines()
