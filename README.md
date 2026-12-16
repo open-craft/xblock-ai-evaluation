@@ -86,10 +86,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 ### API Configuration
 
-The XBlocks support multiple ways to configure API keys and URLs for language models.
-The system will check for these configurations in the following order:
-1. **XBlock-level configuration**: API keys and URLs can be set directly in each XBlock instance through the Studio UI.
-2. **Site configuration**: Values can be set globally for all XBlocks using Open edX's Site Configuration.
+API keys are configured per model by the operator, never in Studio. The system checks:
+1. **Site configuration**: Values can be set globally for all XBlocks using Open edX's Site Configuration.
    To configure values in Site Configuration, navigate to `Django admin > Site Configurations` and add the following keys:
    ```json
     {
@@ -100,7 +98,7 @@ The system will check for these configurations in the following order:
         }
     }
     ```
-3. **Django settings**: Values can be defined in the Django settings.
+2. **Django settings**: Values can be defined in the Django settings.
    To configure in Django settings (e.g., in Tutor), add the following to your configuration:
    ```python
    XBLOCK_SETTINGS = {
@@ -112,20 +110,31 @@ The system will check for these configurations in the following order:
     }
     ```
 
+API URLs (`model_api_url`) can still be set per block in Studio; the block value wins over the settings above.
+
 #### Note About API URLs
 
 API URLs are only required and used with the LLAMA model (`ollama/llama2`). Other models use their standard endpoints and only require API keys.
 
-#### Security Considerations
+#### Migrating from per-block API keys
 
-For better security, we recommend using site configuration or Django settings instead of configuring API keys at the
-XBlock level. This prevents API keys from being exposed in course exports.
+Earlier versions let course authors type a model API key in Studio (`Chosen model API Key`). That key was stored in
+the course content, so it leaked into course exports and was readable by anyone with Studio access. The field has been
+removed and **any key stored on a block is now ignored**. Where a site or global key was already configured for the
+model, nothing changes: that key always took precedence over the block's key.
 
-Studio behavior:
-- `Chosen model API Key` is disabled in Studio when either:
-  - a model API key is already available via Site Configuration or Django `XBLOCK_SETTINGS`, or
-  - `USE_CUSTOM_LLM_SERVICE` is enabled.
-  This lock is model-specific: changing the selected model can enable/disable the field based on that model's configured key.
+If you used per-block keys:
+
+1. Find the affected blocks. This lists every block that still stores a key, and whether its model has an
+   operator-level key; it never prints or moves the key itself:
+   ```bash
+   ./manage.py cms ai_eval_list_block_api_keys [--course course-v1:Org+Course+Run ...]
+   ```
+   Rows marked `MISSING` will fail to get AI responses until you configure a key for that model.
+2. Configure one key per model in Site Configuration or `XBLOCK_SETTINGS` (`<MODEL>_API_KEY`, see above).
+   The global configuration holds a single key per model, so blocks that used different keys for the same model
+   will all share the operator key.
+3. **Rotate every key that was entered in Studio**: it is still present in course content and past exports.
 
 ### Short Answer character limit
 

@@ -17,7 +17,6 @@ const INITIAL_STATE: ShortAnswerStudioState = {
   evaluation_prompt: "Evaluate the answer.",
   max_responses: 3,
   model: "gpt-4o",
-  model_api_key: "",
   model_api_url: "",
   question: "What did you learn?",
   hide_question: false,
@@ -31,7 +30,6 @@ const INITIAL_STATE: ShortAnswerStudioState = {
 const FIELD_METADATA = {
   model: { display_name: "AI Model", choices: [{ value: "gpt-4o", display_name: "gpt-4o" }] },
   show_display_name: { display_name: "Show Component Name", help: "Display the component name as a heading." },
-  model_api_key: { display_name: "Chosen model API Key" },
   model_api_url: { display_name: "Set your API URL" },
   hide_question: { display_name: "Hide Question" },
   question: { display_name: "Question" },
@@ -223,7 +221,6 @@ function makeBackgroundPayload(): ShortAnswerStudioPayload {
       display_name: "Existing display name",
       show_display_name: true,
       model: "gpt-4o",
-      model_api_key: "test-key",
       question: "What did you learn?",
       hide_question: false,
       max_responses: 3,

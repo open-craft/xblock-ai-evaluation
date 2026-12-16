@@ -35,11 +35,7 @@ export type CodingStudentPayload = SharedPayload<
 >;
 
 export interface CodingStudioLockMetadata {
-  initial_model?: string;
   lock_judge0_api_key?: boolean;
-  lock_model_api_key_initial?: boolean;
-  model_key_presence?: Record<string, boolean>;
-  use_custom_llm_service?: boolean;
 }
 
 export interface CodingStudioState {
@@ -48,7 +44,6 @@ export interface CodingStudioState {
   judge0_api_key: string;
   language: string;
   model: string;
-  model_api_key: string;
   model_api_url: string;
   question: string;
   pdf_download_allowed: boolean;

@@ -15,7 +15,6 @@ import {
   collectYupErrors,
   getSaveErrorMessage,
   isIntegerBetween,
-  isModelApiKeyLocked,
   normalizeStudioSaveResponse,
   normalizeValidationErrors,
   normalizeValidationWarnings,
@@ -30,7 +29,6 @@ import {
   ShortAnswerStudioMeta,
   ShortAnswerStudioPayload,
   ShortAnswerStudioState,
-  StudioLockMetadata,
 } from "./types";
 import { StudioDownloadPDFField } from "../shared/StudioDownloadPDF";
 import { BACKGROUND_OPTIONS } from "./appearance";
@@ -58,7 +56,6 @@ export const shortAnswerSchema = Yup.object({
     ),
   model: Yup.string().ensure()
     .required("Model field is mandatory - please select one from the dropdown."),
-  model_api_key: Yup.string().ensure(),
   model_api_url: Yup.string().ensure(),
   show_display_name: Yup.boolean(),
   question: Yup.string().ensure()
@@ -91,7 +88,6 @@ function buildSubmitPayload(values: ShortAnswerStudioState) {
     display_name: values.display_name || "",
     background_theme: values.background_theme || "default",
     model: values.model || "",
-    model_api_key: values.model_api_key || "",
     model_api_url: values.model_api_url || "",
     show_display_name: values.show_display_name,
     question: values.question || "",
@@ -177,14 +173,12 @@ function AttachmentUrlsEditor({
 }
 
 function ShortAnswerSettingsForm({
-  lockMetadata,
   meta,
   validationErrors,
   values,
   fieldMetadata,
   onChange,
 }: {
-  lockMetadata?: StudioLockMetadata;
   meta: ShortAnswerStudioMeta;
   validationErrors: ValidationErrors;
   values: ShortAnswerStudioState;
@@ -192,7 +186,6 @@ function ShortAnswerSettingsForm({
   onChange: (fieldName: string, nextValue: unknown) => void;
 }) {
   const intl = useIntl();
-  const modelApiKeyLocked = isModelApiKeyLocked(values, lockMetadata);
   const modelChoices = Array.isArray(fieldMetadata.model?.choices)
     ? fieldMetadata.model.choices
     : [];
@@ -254,26 +247,6 @@ function ShortAnswerSettingsForm({
         <FieldHelp metadata={fieldMetadata.model} />
       </Form.Group>
 
-      <Form.Group
-        controlId="xb-field-edit-model_api_key"
-        isInvalid={Boolean(validationErrors.model_api_key)}
-        className={modelApiKeyLocked ? "ai-eval-locked-entry" : undefined}
-      >
-        <Form.Label>
-          {fieldMetadata.model_api_key?.display_name || "model_api_key"}
-          {modelApiKeyLocked ? <span className="ai-eval-lock-badge"> (Locked by admin)</span> : null}
-        </Form.Label>
-        <Form.Control
-          type="text"
-          disabled={modelApiKeyLocked}
-          value={values.model_api_key || ""}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            onChange("model_api_key", event.target.value);
-          }}
-        />
-        <FieldErrors errors={validationErrors.model_api_key} />
-        <FieldHelp metadata={fieldMetadata.model_api_key} />
-      </Form.Group>
 
       <Form.Group controlId="xb-field-edit-model_api_url" isInvalid={Boolean(validationErrors.model_api_url)}>
         <Form.Label>{fieldMetadata.model_api_url?.display_name || "model_api_url"}</Form.Label>
@@ -421,7 +394,6 @@ function ShortAnswerStudioFormContent({
   const isSavingRef = useRef(false);
   const meta = payload.meta;
   const fieldMetadata = meta.field_metadata || {};
-  const lockMetadata = meta.lock_metadata;
   const jsonEditingEnabled = meta.json_editing_enabled || false;
 
   const handleSave = useCallback(async function handleSave() {
@@ -574,7 +546,6 @@ function ShortAnswerStudioFormContent({
                   <ShortAnswerSettingsForm
                     values={formik.values}
                     validationErrors={validationErrors}
-                    lockMetadata={lockMetadata}
                     meta={meta}
                     fieldMetadata={fieldMetadata}
                     onChange={(fieldName, nextValue) => {
