@@ -8,6 +8,7 @@ from xblock.field_data import DictFieldData
 
 from ai_eval import ShortAnswerAIEvalXBlock
 from ai_eval.supported_models import SupportedModels
+from ai_eval.management.commands.ai_eval_list_block_api_keys import block_key_status
 from ai_eval.tests.xblock_fakes import ToyRuntime
 
 
@@ -79,3 +80,14 @@ def test_clear_removes_key_and_publishes_only_clean_blocks():
     assert store.update_item.call_count == 2
     store.publish.assert_called_once_with("loc-a", -1)
     assert "Cleared 2 key(s); 1 published" in err.getvalue()
+
+
+def test_settings_fall_back_to_django_without_settings_service(settings):
+    """Modulestore runtimes in a management command have no settings service; keys must still resolve."""
+    settings.XBLOCK_SETTINGS = {"ai_eval": {"GPT4O_API_KEY": "global"}}
+    block = ShortAnswerAIEvalXBlock(
+        ToyRuntime(), DictFieldData({"model": SupportedModels.GPT4O.value}), Mock(usage_id="u")
+    )
+    with patch.object(block.runtime, "service", return_value=None), \
+            patch("ai_eval.base.get_site_configuration_value", return_value=None):
+        assert block_key_status(block) == "ok"

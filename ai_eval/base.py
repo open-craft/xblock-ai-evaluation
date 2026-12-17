@@ -209,7 +209,9 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
         if settings_service:
             return settings_service.get_settings_bucket(self)
 
-        return {}
+        # Modulestore runtimes outside a request (management commands) have no settings service;
+        # read the same bucket SettingsService would return.
+        return getattr(settings, "XBLOCK_SETTINGS", {}).get(self.block_settings_key, {})
 
     @property
     def json_editing_enabled(self) -> bool:
