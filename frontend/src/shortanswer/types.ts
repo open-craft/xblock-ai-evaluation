@@ -45,13 +45,6 @@ export type ShortAnswerStudentPayload = SharedPayload<
   ShortAnswerStudentMeta
 >;
 
-export interface StudioLockMetadata {
-  initial_model?: string;
-  lock_model_api_key_initial?: boolean;
-  model_key_presence?: Record<string, boolean>;
-  use_custom_llm_service?: boolean;
-}
-
 export interface ShortAnswerStudioState {
   allow_reset: boolean;
   attachment_urls: string[];
@@ -62,7 +55,6 @@ export interface ShortAnswerStudioState {
   evaluation_prompt: string;
   max_responses: number | string | null;
   model: string;
-  model_api_key: string;
   model_api_url: string;
   question: string;
   hide_question: boolean;
@@ -79,7 +71,6 @@ export interface ShortAnswerStudioHandlerUrls {
 
 export interface ShortAnswerStudioMeta extends LearnerUploadStudioMeta {
   field_metadata?: Record<string, StudioFieldMetadata>;
-  lock_metadata?: StudioLockMetadata;
   json_editing_enabled?: boolean;
 }
 

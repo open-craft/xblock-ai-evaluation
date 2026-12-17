@@ -10,7 +10,6 @@ import { StudioValidationSummary } from "../shared/StudioValidationSummary";
 import {
   collectYupErrors,
   getSaveErrorMessage,
-  isModelApiKeyLocked,
   normalizeStudioSaveResponse,
   normalizeValidationErrors,
   normalizeValidationWarnings,
@@ -34,7 +33,6 @@ const codingSchema = Yup.object({
   language: Yup.string().ensure(),
   model: Yup.string().ensure()
     .required("Model field is mandatory - please select one from the dropdown."),
-  model_api_key: Yup.string().ensure(),
   model_api_url: Yup.string().ensure(),
   question: Yup.string().ensure()
     .required("Question field is mandatory"),
@@ -56,7 +54,6 @@ function CodingSettingsForm({
   validationErrors: ValidationErrors;
   values: CodingStudioState;
 }) {
-  const modelApiKeyLocked = isModelApiKeyLocked(values, lockMetadata);
   const judge0Locked = Boolean(lockMetadata?.lock_judge0_api_key);
   const modelChoices = Array.isArray(fieldMetadata.model?.choices)
     ? fieldMetadata.model.choices
@@ -99,26 +96,6 @@ function CodingSettingsForm({
         <FieldHelp metadata={fieldMetadata.model} />
       </Form.Group>
 
-      <Form.Group
-        controlId="xb-field-edit-model_api_key"
-        isInvalid={Boolean(validationErrors.model_api_key)}
-        className={modelApiKeyLocked ? "ai-eval-locked-entry" : undefined}
-      >
-        <Form.Label>
-          {fieldMetadata.model_api_key?.display_name || "model_api_key"}
-          {modelApiKeyLocked ? <span className="ai-eval-lock-badge"> (Locked by admin)</span> : null}
-        </Form.Label>
-        <Form.Control
-          type="text"
-          disabled={modelApiKeyLocked}
-          value={values.model_api_key || ""}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-            onChange("model_api_key", event.target.value);
-          }}
-        />
-        <FieldErrors errors={validationErrors.model_api_key} />
-        <FieldHelp metadata={fieldMetadata.model_api_key} />
-      </Form.Group>
 
       <Form.Group controlId="xb-field-edit-model_api_url" isInvalid={Boolean(validationErrors.model_api_url)}>
         <Form.Label>{fieldMetadata.model_api_url?.display_name || "model_api_url"}</Form.Label>

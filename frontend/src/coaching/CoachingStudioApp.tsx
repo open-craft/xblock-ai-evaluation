@@ -15,7 +15,6 @@ import { StudioValidationSummary } from "../shared/StudioValidationSummary";
 import {
   collectYupErrors,
   getSaveErrorMessage,
-  isModelApiKeyLocked,
   normalizeStudioSaveResponse,
   normalizeValidationErrors,
   normalizeValidationWarnings,
@@ -46,7 +45,6 @@ import {
 } from "./coachingStudioValidation";
 import { StudioFieldMetadata } from "../shared/types";
 import {
-  CoachingStudioLockMetadata,
   CoachingStudioPayload,
   CoachingStudioState,
 } from "./types";
@@ -86,7 +84,6 @@ const coachingSchema = Yup.object({
     .default(""),
   model: Yup.string().ensure()
     .required("Model field is mandatory - please select one from the dropdown."),
-  model_api_key: Yup.string().ensure(),
   model_api_url: Yup.string().ensure(),
   scenario_data: Yup.object({
     case_details: Yup.string().ensure(),
@@ -218,7 +215,6 @@ function buildSubmitPayload(values: CoachingStudioState) {
     intro_text: values.intro_text || "",
     max_attempts: values.max_attempts,
     model: values.model || "",
-    model_api_key: values.model_api_key || "",
     model_api_url: values.model_api_url || "",
     scenario_data: values.scenario_data || {},
     workspace_attachment_urls: sanitizeUrlList(values.workspace_attachment_urls),
@@ -775,13 +771,11 @@ function SectionNav({
 
 function GeneralSection({
   fieldMetadata,
-  lockMetadata,
   onChange,
   validationErrors,
   values,
 }: {
   fieldMetadata: Record<string, StudioFieldMetadata>;
-  lockMetadata?: CoachingStudioLockMetadata;
   onChange: (fieldName: string, nextValue: unknown) => void;
   validationErrors: CoachingStudioValidationErrors;
   values: CoachingStudioState;
@@ -800,20 +794,6 @@ function GeneralSection({
           errors={validationErrors.model}
           onChange={(nextValue) => {
             onChange("model", nextValue);
-          }}
-        />
-        <TextInputField
-          fieldName="model_api_key"
-          metadata={{
-            ...fieldMetadata.model_api_key,
-            display_name: "API Key",
-          }}
-          description="API key for the selected LLM. Leave blank if configured by your admin."
-          value={values.model_api_key || ""}
-          errors={validationErrors.model_api_key}
-          locked={isModelApiKeyLocked(values, lockMetadata)}
-          onChange={(nextValue) => {
-            onChange("model_api_key", nextValue);
           }}
         />
         <TextInputField
@@ -1406,7 +1386,6 @@ function SectionPanel({
   activeSection,
   fieldMetadata,
   learnerUploadMeta,
-  lockMetadata,
   onChange,
   validationErrors,
   values,
@@ -1414,7 +1393,6 @@ function SectionPanel({
   activeSection: CoachingStudioSectionId;
   fieldMetadata: Record<string, StudioFieldMetadata>;
   learnerUploadMeta: LearnerUploadStudioMeta;
-  lockMetadata?: CoachingStudioLockMetadata;
   onChange: (fieldName: string, nextValue: unknown) => void;
   validationErrors: CoachingStudioValidationErrors;
   values: CoachingStudioState;
@@ -1430,7 +1408,6 @@ function SectionPanel({
       {activeSection === "general" ? (
         <GeneralSection
           fieldMetadata={fieldMetadata}
-          lockMetadata={lockMetadata}
           onChange={onChange}
           validationErrors={validationErrors}
           values={values}
@@ -1510,7 +1487,6 @@ function CoachingStudioFormContent({
   const isSavingRef = useRef(false);
   const meta = payload.meta;
   const fieldMetadata = meta.field_metadata || {};
-  const lockMetadata = meta.lock_metadata;
   const jsonEditingEnabled = meta.json_editing_enabled || false;
 
   useEffect(() => {
@@ -1707,7 +1683,6 @@ function CoachingStudioFormContent({
                         activeSection={activeSection}
                         fieldMetadata={fieldMetadata}
                         learnerUploadMeta={meta}
-                        lockMetadata={lockMetadata}
                         onChange={(fieldName, nextValue) => {
                           formik.setFieldValue(fieldName, nextValue);
                         }}

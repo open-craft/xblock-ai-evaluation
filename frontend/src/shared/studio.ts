@@ -109,30 +109,6 @@ export function getSaveErrorMessage(error: unknown, fallbackMessage: string) {
   return getErrorMessage(error, fallbackMessage);
 }
 
-export function isModelApiKeyLocked(
-  values: { model?: string },
-  lockMetadata?: {
-    initial_model?: string;
-    lock_model_api_key_initial?: boolean;
-    model_key_presence?: Record<string, boolean>;
-    use_custom_llm_service?: boolean;
-  },
-) {
-  if (lockMetadata?.use_custom_llm_service) {
-    return true;
-  }
-
-  const modelName = values.model || lockMetadata?.initial_model || "";
-  if (
-    lockMetadata?.model_key_presence &&
-    Object.prototype.hasOwnProperty.call(lockMetadata.model_key_presence, modelName)
-  ) {
-    return Boolean(lockMetadata.model_key_presence[modelName]);
-  }
-
-  return Boolean(lockMetadata?.lock_model_api_key_initial);
-}
-
 export function notifyRuntime(
   runtime: { notify?(name: string, payload?: UnknownRecord): void } | undefined,
   name: string,

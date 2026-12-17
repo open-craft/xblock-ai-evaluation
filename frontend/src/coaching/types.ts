@@ -76,13 +76,6 @@ export type CoachingStudentPayload = SharedPayload<
   CoachingStudentMeta
 >;
 
-export interface CoachingStudioLockMetadata {
-  initial_model?: string;
-  lock_model_api_key_initial?: boolean;
-  model_key_presence?: Record<string, boolean>;
-  use_custom_llm_service?: boolean;
-}
-
 export interface EvaluationCriterion {
   name: string;
 }
@@ -114,7 +107,6 @@ export interface CoachingStudioState {
   intro_text: string;
   max_attempts: number | string | null;
   model: string;
-  model_api_key: string;
   model_api_url: string;
   scenario_data: ScenarioData;
   workspace_attachment_urls: string[];
@@ -135,7 +127,6 @@ export interface CoachingStudioHandlerUrls {
 export interface CoachingStudioMeta extends LearnerUploadStudioMeta {
   field_metadata?: Record<string, StudioFieldMetadata>;
   json_editing_enabled?: boolean;
-  lock_metadata?: CoachingStudioLockMetadata;
 }
 
 export type CoachingStudioPayload = SharedPayload<

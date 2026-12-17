@@ -312,7 +312,8 @@ def test_coding_block_studio_view(coding_block_data):
     }
     assert frag.json_init_args["initial_state"]["question"] == coding_block_data["question"]
     assert frag.json_init_args["initial_state"]["judge0_api_key"] == coding_block_data["judge0_api_key"]
-    assert frag.json_init_args["meta"]["lock_metadata"]["initial_model"] == SupportedModels.GPT4O.value
+    assert "model_api_key" not in frag.json_init_args["initial_state"]
+    assert frag.json_init_args["meta"]["lock_metadata"] == {"lock_judge0_api_key": False}
     assert "language" in frag.json_init_args["meta"]["field_metadata"]
     assert frag.json_init_args["meta"]["field_metadata"]["model"]["choices"] == [
         {
@@ -522,7 +523,7 @@ def test_shortanswer_block_studio_view(shortanswer_block_data):
         "studio_submit": "/handler/studio_submit",
     }
     assert frag.json_init_args["initial_state"]["question"] == shortanswer_block_data["question"]
-    assert frag.json_init_args["meta"]["lock_metadata"]["initial_model"] == SupportedModels.GPT4O.value
+    assert "model_api_key" not in frag.json_init_args["initial_state"]
     assert "question" in frag.json_init_args["meta"]["field_metadata"]
     assert frag.json_init_args["meta"]["field_metadata"]["model"]["choices"] == [
         {
@@ -649,7 +650,7 @@ def test_coach_block_studio_view(coach_block_data):
     }
     assert frag.json_init_args["initial_state"]["scenario_data"] == coach_block_data["scenario_data"]
     assert frag.json_init_args["initial_state"]["max_attempts"] == coach_block_data["max_attempts"]
-    assert frag.json_init_args["meta"]["lock_metadata"]["initial_model"] == SupportedModels.GPT4O.value
+    assert "model_api_key" not in frag.json_init_args["initial_state"]
     assert frag.json_init_args["meta"]["json_editing_enabled"] is False
     assert "scenario_data" in frag.json_init_args["meta"]["field_metadata"]
     assert frag.json_init_args["meta"]["field_metadata"]["model"]["choices"] == [
@@ -1077,7 +1078,6 @@ def test_coach_studio_submit_rejects_incomplete_payload(coach_block_data):
 
     assert response["success"] is False
     assert response["validation_errors"] == {
-        "model_api_key": ["Missing field in Studio payload."],
         "model_api_url": ["Missing field in Studio payload."],
         "initial_message": ["Missing field in Studio payload."],
         "coach_initial_message": ["Missing field in Studio payload."],
@@ -1350,7 +1350,6 @@ def test_shortanswer_studio_submit_rejects_incomplete_payload(shortanswer_block_
 
     assert response["success"] is False
     assert response["validation_errors"] == {
-        "model_api_key": ["Missing field in Studio payload."],
         "model_api_url": ["Missing field in Studio payload."],
         "show_display_name": ["Missing field in Studio payload."],
         "question": ["Missing field in Studio payload."],
@@ -1498,7 +1497,6 @@ def test_coding_studio_submit_rejects_incomplete_payload(coding_block_data):
 
     assert response["success"] is False
     assert response["validation_errors"] == {
-        "model_api_key": ["Missing field in Studio payload."],
         "model_api_url": ["Missing field in Studio payload."],
         "question": ["Missing field in Studio payload."],
         "evaluation_prompt": ["Missing field in Studio payload."],
@@ -2041,6 +2039,8 @@ def test_custom_get_result(mock_get):
         ("", None, {"GPT4O_API_KEY": "settings-key"}, "settings-key"),
         # No API key found
         ("", None, {}, None),
+        # The deprecated per-block key is ignored
+        ("xblock-key", None, {}, None),
     ],
 )
 def test_get_model_config_value_fallback_chain(
@@ -2160,44 +2160,6 @@ def test_coding_block_get_submission_result_uses_backend(mock_get_backend, codin
     assert result == {"status": "Accepted"}
     mock_get_backend.assert_called_once_with(block.judge0_api_key)
     mock_backend.get_result.assert_called_once_with("test-id")
-
-
-def test_should_lock_model_api_key_field_when_site_key_exists(ai_eval_block):
-    """Model API key field should lock when site/global key is available."""
-    ai_eval_block._get_settings = Mock(return_value={})
-    with patch("ai_eval.base.get_site_configuration_value", return_value="site-key"):
-        assert ai_eval_block.should_lock_model_api_key_field()
-
-
-def test_should_lock_model_api_key_field_when_custom_service_enabled(ai_eval_block):
-    """Model API key field should lock when custom LLM service is enabled."""
-    ai_eval_block._get_settings = Mock(return_value={})
-    with patch("ai_eval.base.get_site_configuration_value", return_value=True):
-        assert ai_eval_block.should_lock_model_api_key_field()
-
-
-def test_should_not_lock_model_api_key_field_without_site_key_or_custom_service(ai_eval_block):
-    """Model API key field should remain editable without global/site key and custom LLM."""
-    ai_eval_block._get_settings = Mock(return_value={})
-    with patch("ai_eval.base.get_site_configuration_value", return_value=None):
-        assert not ai_eval_block.should_lock_model_api_key_field()
-
-
-def test_studio_lock_payload_locks_model_api_key_when_locked(ai_eval_block):
-    """Studio payload should lock model API key when globally configured."""
-    ai_eval_block._get_settings = Mock(return_value={})
-    with patch("ai_eval.base.get_site_configuration_value", return_value="site-key"):
-        payload = ai_eval_block._studio_lock_metadata()
-        assert payload["lock_model_api_key_initial"] is True
-
-
-def test_studio_lock_payload_keeps_model_api_key_unlocked_without_config(ai_eval_block):
-    """Studio payload should keep model API key editable without global/site config."""
-    ai_eval_block._get_settings = Mock(return_value={})
-    with patch("ai_eval.base.get_site_configuration_value", return_value=None):
-        payload = ai_eval_block._studio_lock_metadata()
-        assert payload["lock_model_api_key_initial"] is False
-        assert payload["model_key_presence"][SupportedModels.GPT4O.value] is False
 
 
 def test_should_lock_judge0_api_key_field_when_backend_has_judge0_key(coding_block_data):
@@ -2582,3 +2544,20 @@ def test_student_view_data(block_class, fixture_name, content_type, request):
 
     assert result["content_type"] == content_type
     assert result == block.index_dictionary()
+
+
+@pytest.mark.parametrize("model, warns", [(SupportedModels.GPT4O.value, True), (SupportedModels.LLAMA.value, False)])
+def test_missing_operator_key_warns_without_blocking_save(shortanswer_block_data, model, warns):
+    """Authors cannot set the key, so a missing one must not block saves; Llama needs no key."""
+    from ai_eval.llm_services import DefaultLLMService  # pylint: disable=import-outside-toplevel
+
+    block = ShortAnswerAIEvalXBlock(ToyRuntime(), DictFieldData(shortanswer_block_data), None)
+    block.model, block.model_api_url = model, ("" if warns else "http://llama")
+    with patch("ai_eval.base.get_llm_service", return_value=Mock(spec=DefaultLLMService)), \
+            patch("ai_eval.base.get_site_configuration_value", return_value=None), \
+            patch.object(ShortAnswerAIEvalXBlock, "get_model_api_key", return_value=None), \
+            patch.object(ShortAnswerAIEvalXBlock, "get_model_api_url", side_effect=lambda d: d.model_api_url):
+        errors, warnings = block._collect_studio_validation_issues(block)  # pylint: disable=protected-access
+
+    assert errors == {}
+    assert any("No API key" in w for w in warnings) is warns

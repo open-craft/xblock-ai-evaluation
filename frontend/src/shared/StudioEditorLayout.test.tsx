@@ -89,7 +89,6 @@ const codingPayload: CodingStudioPayload = {
     judge0_api_key: "",
     language: "python",
     model: "gpt-4o-mini",
-    model_api_key: "",
     model_api_url: "",
     question: "Print hello world.",
   },
@@ -131,7 +130,6 @@ const coachingPayload: CoachingStudioPayload = {
     intro_text: "Intro",
     max_attempts: 3,
     model: "gpt-4o-mini",
-    model_api_key: "",
     model_api_url: "",
     scenario_data: {
       case_details: "Scenario",

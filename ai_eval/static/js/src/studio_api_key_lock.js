@@ -9,14 +9,9 @@ function AIEvalStudioEditor(runtime, element, data) {
         return;
     }
 
-    var modelField = rootElement.querySelector("#xb-field-edit-model");
-    var modelApiKeyField = rootElement.querySelector("#xb-field-edit-model_api_key");
     var judge0ApiKeyField = rootElement.querySelector("#xb-field-edit-judge0_api_key");
-    var modelApiKeyLabel = rootElement.querySelector("label[for='xb-field-edit-model_api_key']");
     var judge0ApiKeyLabel = rootElement.querySelector("label[for='xb-field-edit-judge0_api_key']");
 
-    var useCustomService = Boolean(data && data.use_custom_llm_service);
-    var modelKeyPresence = (data && data.model_key_presence) || {};
     var lockBadgeClass = "ai-eval-lock-badge";
     var lockedEntryClass = "ai-eval-locked-entry";
 
@@ -65,35 +60,7 @@ function AIEvalStudioEditor(runtime, element, data) {
         }
     };
 
-    var getSelectedModel = function() {
-        if (modelField && typeof modelField.value === "string") {
-            return modelField.value;
-        }
-        return (data && data.initial_model) || "";
-    };
-
-    var isModelApiKeyLocked = function(model) {
-        if (useCustomService) {
-            return true;
-        }
-        if (modelKeyPresence.hasOwnProperty(model)) {
-            return Boolean(modelKeyPresence[model]);
-        }
-        return Boolean(data && data.lock_model_api_key_initial);
-    };
-
-    var syncModelApiKeyLock = function() {
-        var isLocked = isModelApiKeyLocked(getSelectedModel());
-        setDisabled(modelApiKeyField, isLocked);
-        setLockBadge(modelApiKeyLabel, isLocked);
-    };
-
     var judge0Locked = Boolean(data && data.lock_judge0_api_key);
     setDisabled(judge0ApiKeyField, judge0Locked);
     setLockBadge(judge0ApiKeyLabel, judge0Locked);
-    syncModelApiKeyLock();
-
-    if (modelField) {
-        modelField.addEventListener("change", syncModelApiKeyLock);
-    }
 }

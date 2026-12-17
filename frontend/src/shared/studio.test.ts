@@ -4,7 +4,6 @@ import {
   getSaveErrorMessage,
   hasStudioValidationIssues,
   isIntegerBetween,
-  isModelApiKeyLocked,
   normalizeStudioSaveResponse,
   normalizeValidationErrors,
   normalizeValidationWarnings,
@@ -173,38 +172,6 @@ describe("isIntegerBetween", () => {
     expect(isIntegerBetween("2.5", 1, 10)).toBe(false);
     expect(isIntegerBetween(0, 1, 10)).toBe(false);
     expect(isIntegerBetween("11", 1, 10)).toBe(false);
-  });
-});
-
-describe("isModelApiKeyLocked", () => {
-  it("returns true when custom LLM service is enabled", () => {
-    expect(isModelApiKeyLocked({}, { use_custom_llm_service: true })).toBe(true);
-  });
-
-  it("checks model_key_presence map for current model", () => {
-    expect(isModelApiKeyLocked(
-      { model: "gpt-4o" },
-      { model_key_presence: { "gpt-4o": true } },
-    )).toBe(true);
-
-    expect(isModelApiKeyLocked(
-      { model: "gpt-4o" },
-      { model_key_presence: { "gpt-4o": false } },
-    )).toBe(false);
-  });
-
-  it("falls back to lock_model_api_key_initial", () => {
-    expect(isModelApiKeyLocked(
-      { model: "unknown-model" },
-      { lock_model_api_key_initial: true },
-    )).toBe(true);
-  });
-
-  it("uses initial_model when model is empty", () => {
-    expect(isModelApiKeyLocked(
-      {},
-      { initial_model: "gpt-4o", model_key_presence: { "gpt-4o": true } },
-    )).toBe(true);
   });
 });
 

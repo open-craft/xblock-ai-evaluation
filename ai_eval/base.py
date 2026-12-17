@@ -122,9 +122,10 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
     loader = ResourceLoader(__name__)
 
     icon_class = "problem"
+    # Deprecated and ignored: keys come only from site configuration / XBLOCK_SETTINGS (<SLOT>_API_KEY).
+    # Kept declared so existing course content still parses and `ai_eval_list_block_api_keys` can audit and clear it.
     model_api_key = String(
-        display_name=_("Chosen model API Key"),
-        help=_("Enter the API Key of your chosen model. Not required if your administrator has set it globally."),
+        display_name=_("Chosen model API Key (deprecated, ignored)"),
         default="",
         scope=Scope.settings,
     )
@@ -174,7 +175,6 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
     editable_fields = (
         "display_name",
         "model",
-        "model_api_key",
         "model_api_url",
         "pdf_download_allowed",
         "pdf_download_title",
@@ -209,7 +209,9 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
         if settings_service:
             return settings_service.get_settings_bucket(self)
 
-        return {}
+        # Modulestore runtimes outside a request (management commands) have no settings service;
+        # read the same bucket SettingsService would return.
+        return getattr(settings, "XBLOCK_SETTINGS", {}).get(self.block_settings_key, {})
 
     @property
     def json_editing_enabled(self) -> bool:
@@ -293,10 +295,9 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
         """
         Get configuration value for the model provider with a fallback chain.
 
-        For `api_key`, checks:
+        For `api_key`, checks (the deprecated `model_api_key` field is ignored):
         1. Site configuration
         2. XBlock settings (defined in Django settings)
-        3. XBlock field (model_api_key)
 
         For other parameters (e.g. `api_url`), checks:
         1. XBlock field
@@ -314,15 +315,7 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
         field_name = f"model_{config_parameter}"
 
         if config_parameter == "api_key":
-            # When configured globally/site-wide, ignore XBlock-local model_api_key.
-            if value := self._get_site_or_global_config_value(
-                config_parameter,
-                obj=obj,
-            ):
-                return value
-            if value := getattr(obj, field_name, None):
-                return str(value)
-            return None
+            return self._get_site_or_global_config_value(config_parameter, obj=obj) or None
 
         config_key = self._get_model_config_key(obj.model, config_parameter)
 
@@ -452,36 +445,6 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
             return self._is_truthy(site_value)
         return self._is_truthy(self._get_settings().get("USE_CUSTOM_LLM_SERVICE"))
 
-    def should_lock_model_api_key_field(self, obj: Self = None) -> bool:
-        """
-        Lock model API key field when custom LLM service is enabled or key is globally provided.
-        """
-        return bool(
-            self._is_custom_llm_service_enabled()
-            or self._get_site_or_global_config_value(
-                "api_key",
-                obj=obj,
-            )
-        )
-
-    def _get_model_key_presence_map(self) -> dict[str, bool]:
-        """
-        Return a map of model name -> whether an API key is configured site/global.
-        """
-        models = list(self._effective_supported_models())
-        if self.model and self.model not in models:
-            models.append(self.model)
-
-        return {
-            model: bool(
-                self._get_site_or_global_config_value(
-                    "api_key",
-                    model=model,
-                )
-            )
-            for model in models
-        }
-
     # Studio metadata helpers
 
     def _studio_lock_metadata(self) -> dict:
@@ -489,10 +452,6 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
         Return Studio-side lock metadata for API key fields.
         """
         return {
-            "use_custom_llm_service": self._is_custom_llm_service_enabled(),
-            "initial_model": self.model or "",
-            "model_key_presence": self._get_model_key_presence_map(),
-            "lock_model_api_key_initial": self.should_lock_model_api_key_field(),
             "lock_judge0_api_key": False,
         }
 
@@ -621,15 +580,16 @@ class AIEvalXBlock(StudioEditableXBlockMixin, XBlock):
             )
 
         if isinstance(llm_service, DefaultLLMService):
-            if not self.get_model_api_key(data):
-                self._add_studio_validation_error(
-                    validation_errors,
-                    "model_api_key",
-                    _("Model API key is mandatory, if not set globally by your administrator."),
-                )
-
             # Slot-aware so an overridden Llama model id still validates correctly.
             is_llama = self._model_slot(data.model) == SupportedModels.LLAMA.name
+
+            # Warning, not error: authors cannot set the key, so blocking would freeze every edit.
+            # Llama (ollama) needs only a URL, so a missing key is normal there.
+            if data.model and not is_llama and not self.get_model_api_key(data):
+                self._add_studio_validation_warning(
+                    validation_warnings,
+                    _("No API key is configured for this model. Ask your administrator to set it."),
+                )
 
             if is_llama and not self.get_model_api_url(data):
                 self._add_studio_validation_error(
